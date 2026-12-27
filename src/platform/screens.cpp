@@ -232,8 +232,10 @@ void Screens::draw_text_box(const std::string& value, int x, int y, int width,
                             int height) { // 1DFF:5DD7
     constexpr std::size_t most_lines = 7;
     std::vector<std::string> lines(1);
-    for (const auto part : std::views::split(std::string_view(value), ' ')) {
-        const std::string word(part.begin(), part.end());
+    // Not std::views::split: its parts do not make a string with GCC 11.
+    for (std::size_t start = 0, end = 0; end != std::string::npos; start = end + 1) {
+        end = value.find(' ', start);
+        const auto word = value.substr(start, end - start);
         auto& line = lines.back();
         const auto longer = line.empty() ? word : line + ' ' + word;
         if (!line.empty() && level_.text_width(longer) > width) {
