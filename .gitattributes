@@ -1,0 +1,6 @@
+* text=auto
+*.sh text eol=lf
+tools/portmaster/port/** text eol=lf
+tools/portmaster/licenses/* text eol=lf
+licenses/* text eol=lf
+*.png binary

@@ -1,0 +1,45 @@
+# Builds et outils locaux
+.tools/
+build/
+build-*/
+out/
+dist/
+dist-*/
+.vs/
+*.user
+
+# Données propriétaires du jeu original : ne jamais les committer
+data/*
+!data/PUT_GAME_DATA_HERE.txt
+TIM.EXE
+INSTALL.COM
+TIM.CFG
+RESOURCE.CFG
+RESOURCE.MAP
+RESOURCE.00[0-9]
+*.TIM
+*.LEV
+*.GKC
+*.SX
+*.OVL
+*.SCR
+*.FNT
+*.PAL
+*.BMP
+*.bmp
+
+# Copies décompilées/décompressées et projets Ghidra
+analysis/unpacked/
+analysis/decompilation/
+analysis/ghidra/
+# Notes et exports REA, documentation de travail : locaux
+analysis/rea/
+docs/
+TODO.md
+analysis/*.exe
+analysis/*.bin
+
+# Dépendances locales
+.venv/
+__pycache__/
+*.pyc

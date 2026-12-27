@@ -1,0 +1,113 @@
+name: CI
+
+# Native binaries are built and tested on the host. PortMaster binaries are
+# cross-compiled and inspected statically only; they are never executed here.
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+env:
+  TIM_VERSION: 0.1.0
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  native:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-2022
+            # The project can fetch its pinned SDL2 when no config package exists.
+            cmake_args: -G "Visual Studio 17 2022" -A x64 -DCMAKE_DISABLE_FIND_PACKAGE_SDL2=TRUE
+          - name: linux-x64
+            os: ubuntu-22.04
+            cmake_args: -G Ninja
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install native build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y cmake ninja-build g++ libsdl2-dev
+      - name: Configure native CMake build
+        run: >-
+          cmake -S . -B build ${{ matrix.cmake_args }}
+          -DCMAKE_BUILD_TYPE=Release
+          -DTIM_BUILD_SDL=ON
+          -DTIM_BUILD_TESTS=ON
+          -DTIM_VERSION="$TIM_VERSION"
+      - name: Build native targets
+        run: cmake --build build --config Release --parallel
+      - name: Run native CTest tests
+        run: ctest --test-dir build -C Release --output-on-failure --parallel 4
+
+  sanitizers:
+    name: linux-x64 ASan/UBSan
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build parsers and tests with sanitizers
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTIM_SANITIZE=ON -DTIM_BUILD_SDL=OFF
+          cmake --build build --parallel
+      - name: Run tests and bounded fuzzing
+        run: ctest --test-dir build --output-on-failure --parallel 4
+
+  portmaster-aarch64:
+    name: PortMaster AArch64 (static inspection only)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install pinned PortMaster tools
+        run: python -m pip install -r tools/requirements-portmaster.txt
+      - name: Run focused tooling tests
+        run: |
+          python -m unittest discover -s tests -p "test_portmaster.py" -v
+          python -m unittest discover -s tests -p "test_package.py" -v
+      - name: Cross-compile tim-recomp and tim-data
+        run: python tools/portmaster/build.py --version "$TIM_VERSION"
+      - name: Inspect game ELF without executing it
+        run: >-
+          python tools/portmaster/inspect_elf.py build-portmaster/tim-recomp
+          --require-sdl --require-stripped --max-glibc 2.28
+          --output tim-recomp-elf.json
+      - name: Inspect data-tool ELF without executing it
+        run: >-
+          python tools/portmaster/inspect_elf.py build-portmaster/tim-data
+          --require-stripped --max-glibc 2.28
+          --output tim-data-elf.json
+      - name: Validate launcher and metadata syntax
+        run: |
+          bash -n "tools/portmaster/port/The Incredible Machine.sh"
+          python -m json.tool tools/portmaster/port/port.json > /dev/null
+      - name: Package twice and verify reproducibility
+        run: |
+          python tools/portmaster/package.py --allow-wip --output dist
+          python tools/portmaster/package.py --allow-wip --output dist-repro
+          cmp dist/tim-recomp-wip.zip dist-repro/tim-recomp-wip.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-portmaster-aarch64-wip
+          path: dist/tim-recomp-wip.zip*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: portmaster-elf-reports
+          path: |
+            tim-recomp-elf.json
+            tim-data-elf.json
+          if-no-files-found: error

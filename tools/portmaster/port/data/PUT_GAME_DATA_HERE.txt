@@ -1,0 +1,12 @@
+Place your own The Incredible Machine DOS 1.0 files in this directory.
+
+Required original files:
+  RESOURCE.MAP
+  RESOURCE.001
+  RESOURCE.002
+  RESOURCE.003
+  RESOURCE.004
+
+The original game files are not included in this project or PortMaster ZIP and
+must not be committed or redistributed. Filename case does not matter to the
+launcher. This text file is only a placeholder and is not game data.

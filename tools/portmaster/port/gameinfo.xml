@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<gameList>
+  <game>
+    <path>./The Incredible Machine.sh</path>
+    <name>The Incredible Machine (experimental)</name>
+    <desc>Experimental reconstruction of The Incredible Machine DOS 1.0. Requires your own original data files; WIP and untested on PortMaster hardware.</desc>
+    <releasedate>19930101T000000</releasedate>
+    <developer>Kevin Ryan</developer>
+    <publisher>Dynamix</publisher>
+    <genre>Puzzle</genre>
+    <image>./tim-recomp/cover.png</image>
+  </game>
+</gameList>

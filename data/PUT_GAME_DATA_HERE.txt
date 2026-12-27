@@ -1,0 +1,11 @@
+Put the files of your own original copy of The Incredible Machine (DOS 1.0)
+in this folder. The game data is not included and must never be committed or
+redistributed.
+
+Required: RESOURCE.MAP and RESOURCE.001 to RESOURCE.004.
+Optional: TIM.CFG (the progress of your DOS copy), your saved machines (*.TIM)
+and TIM.EXE, which only helps to identify the version.
+
+Then run: tim-recomp --data data
+To check the files: tim-data --data data check
+The DOS executable is only read as data, never run.
