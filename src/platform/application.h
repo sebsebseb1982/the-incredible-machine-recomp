@@ -22,8 +22,12 @@ struct ApplicationOptions {
     bool fullscreen = false;
     bool smoke_test = false;
     std::size_t frames = 60;
+    std::string version;              // Of this program: only a release looks for updates.
+    std::filesystem::path executable; // Its file, empty when unknown.
+    bool offline = false;             // Never looks for updates.
 };
 
-int run_application(const ApplicationOptions& options);
+// True when an update was installed: the program must start again.
+bool run_application(const ApplicationOptions& options);
 
 } // namespace tim

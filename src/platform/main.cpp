@@ -1,4 +1,5 @@
 #include "application.h"
+#include "update/process.h"
 
 #include <SDL.h>
 
@@ -8,7 +9,7 @@
 #include <string>
 
 #ifndef TIM_VERSION
-#define TIM_VERSION "0.1.0"
+#define TIM_VERSION "dev"
 #endif
 
 namespace {
@@ -24,6 +25,7 @@ void usage() {
         "  --resource NAME    Ressource initiale de la visionneuse\n"
         "  --screenshot FILE   Écrit l'image affichée dans un nouveau BMP et quitte\n"
         "  --fullscreen       Démarre en plein écran (Alt+Entrée pour basculer)\n"
+        "  --offline          Ne cherche jamais de mise à jour\n"
         "  --smoke-test       Initialise SDL sans données et quitte après N frames\n"
         "  --frames N         Nombre de frames du smoke test (défaut: 60)\n"
         "  --version          Affiche la version\n"
@@ -36,6 +38,7 @@ void usage() {
         "panneau de contrôle. Clavier: flèches, Espace ou Entrée (clic gauche), Échap\n"
         "(clic droit), Tab (zone suivante), X/Y (retourner), +/- ou Maj+flèches (taille),\n"
         "Page suivante/précédente (bac), Retour arrière (ranger), F11 (plein écran).\n"
+        "U, sur le panneau de contrôle: mises à jour.\n"
         "Manette: stick ou D-pad, A clic, B ranger ou revenir, X/Y retourner, L1/R1 et\n"
         "L2/R2 taille ou bac, Start lancer/arrêter, Select panneau.\n";
 }
@@ -70,6 +73,8 @@ int main(int argc, char** argv) {
                 options.screenshot = std::filesystem::path(value(i, argc, argv));
             } else if (argument == "--fullscreen") {
                 options.fullscreen = true;
+            } else if (argument == "--offline") {
+                options.offline = true;
             } else if (argument == "--smoke-test") {
                 options.smoke_test = true;
             } else if (argument == "--frames") {
@@ -88,7 +93,13 @@ int main(int argc, char** argv) {
                 throw std::invalid_argument("option inconnue: " + argument);
             }
         }
-        return tim::run_application(options);
+        options.version = TIM_VERSION;
+        // Before an update renames it.
+        options.executable = tim::current_executable();
+        if (tim::run_application(options) && !tim::relaunch(options.executable, argc, argv)) {
+            std::cerr << "tim-recomp: mise à jour installée, relancez le jeu.\n";
+        }
+        return 0;
     } catch (const std::exception& error) {
         std::cerr << "tim-recomp: " << error.what() << "\nUtilisez --help pour l'aide.\n";
         return 2;

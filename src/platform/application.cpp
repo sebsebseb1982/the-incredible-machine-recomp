@@ -9,6 +9,8 @@
 #include "game_screen.h"
 #include "level_renderer.h"
 #include "sdl_support.h"
+#include "update/http_get.h"
+#include "updates.h"
 
 #include <SDL.h>
 
@@ -31,7 +33,7 @@ bool has_suffix(std::string_view value, std::string_view suffix) {
            ascii_iequals(value.substr(value.size() - suffix.size()), suffix);
 }
 
-int run_smoke_test(const ApplicationOptions& options) {
+void run_smoke_test(const ApplicationOptions& options) {
     SdlGuard sdl;
     auto window = make_window(false, true);
     auto renderer = make_renderer(window.get(), true);
@@ -39,7 +41,7 @@ int run_smoke_test(const ApplicationOptions& options) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) {
-                return 0;
+                return;
             }
         }
         SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255);
@@ -49,7 +51,6 @@ int run_smoke_test(const ApplicationOptions& options) {
         SDL_RenderFillRect(renderer.get(), &rectangle);
         SDL_RenderPresent(renderer.get());
     }
-    return 0;
 }
 
 void set_fullscreen(SDL_Window* window, bool fullscreen) {
@@ -81,10 +82,10 @@ public:
                      "F/Alt+Entrée=plein écran, Échap=quitter.\n";
     }
 
-    int run() {
+    void run() {
         if (options_.screenshot) {
             save_screenshot(renderer_.get(), *options_.screenshot, [this] { render(); });
-            return 0;
+            return;
         }
         bool running = true;
         while (running) {
@@ -99,7 +100,6 @@ public:
             SDL_RenderPresent(renderer_.get());
             SDL_Delay(16);
         }
-        return 0;
     }
 
 private:
@@ -574,29 +574,71 @@ private:
     double longest_ = 0;
 };
 
-int run_game(const ApplicationOptions& options) {
+void open_page(const std::string& url) {
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    if (SDL_OpenURL(url.c_str()) == 0) {
+        return;
+    }
+#endif
+    std::cerr << "Page à ouvrir: " << url << '\n';
+}
+
+// Removes what the last update left, then gets ready for the next one. Nothing is asked to
+// the network here.
+void prepare_updates(std::optional<Updates>& updates, const ApplicationOptions& options,
+                     const std::filesystem::path& settings_directory) {
+    const char* const suffix = platform_archive_suffix();
+    if (suffix == nullptr) {
+        return; // PortMaster updates its own games.
+    }
+    if (!options.executable.empty() &&
+        clean_after_update(options.executable.parent_path()) != 0) {
+        std::cerr << "Fichiers de la version précédente encore utilisés.\n";
+    }
+    if (options.offline || !parse_version(options.version)) {
+        return;
+    }
+    Updates::Setup setup;
+    setup.hooks.fetch = [](const std::string& url) { return http_get(url); };
+    setup.hooks.download = [](const auto& url, const auto& file, auto size, const auto& progress) {
+        return http_download(url, file, size, progress);
+    };
+    setup.version = options.version;
+    setup.executable = options.executable;
+    setup.suffix = suffix;
+    if (!settings_directory.empty()) {
+        setup.settings = settings_directory / "tim-recomp.cfg";
+    }
+    setup.open_page = open_page;
+    updates.emplace(std::move(setup));
+}
+
+bool run_game(const ApplicationOptions& options) {
     const auto archive = ResourceArchive::open(options.data_directory);
     const bool hidden = options.screenshot.has_value();
     const auto window = make_window(options.fullscreen, hidden);
     const auto renderer = make_renderer(window.get(), hidden);
     const auto controller = hidden ? ControllerPtr{} : open_controller();
-    GameScreen game(renderer.get(), archive, session_paths(options));
+    const auto paths = session_paths(options);
+    GameScreen game(renderer.get(), archive, paths);
     if (options.puzzle) {
         game.session().open_puzzle(puzzle_number(*options.puzzle), hidden);
     }
     if (options.screenshot) {
         save_screenshot(renderer.get(), *options.screenshot, [&game] { game.render(); });
-        return 0;
+        return false;
     }
     log_display(renderer.get());
     AudioOutput audio(archive);
+    std::optional<Updates> updates;
+    prepare_updates(updates, options, paths.machines);
     FrameTimes times;
     SDL_ShowCursor(SDL_DISABLE); // The game draws its own.
     bool fullscreen = options.fullscreen;
     bool running = true;
     std::string title;
     auto last = std::chrono::steady_clock::now();
-    while (running && !game.finished()) {
+    while (running && !game.finished() && !(updates && updates->restarts())) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             const bool key = event.type == SDL_KEYDOWN;
@@ -609,6 +651,9 @@ int run_game(const ApplicationOptions& options) {
                     fullscreen = !fullscreen;
                     set_fullscreen(window.get(), fullscreen);
                 }
+            } else if (updates && symbol == SDLK_u && !game.session().dialog() &&
+                       game.session().screen() == Session::Screen::Panel) {
+                updates->show(game.session());
             } else {
                 game.handle_event(event);
             }
@@ -616,6 +661,10 @@ int run_game(const ApplicationOptions& options) {
         const auto now = std::chrono::steady_clock::now();
         game.update(std::chrono::duration<double>(now - last).count());
         last = now;
+        if (updates) {
+            updates->update(game.session());
+            game.set_notice(updates->notice());
+        }
         audio.update(game.session());
         if (title != game.title()) {
             title = game.title();
@@ -628,24 +677,29 @@ int run_game(const ApplicationOptions& options) {
         SDL_Delay(8);
     }
     times.log();
+    if (updates && updates->restarts()) {
+        return true;
+    }
     // As the original when it goes back to DOS.
     std::cout << "\nThanks for playing 'The Incredible Machine'.\n";
     if (const auto& password = game.session().last_password(); !password.empty()) {
         std::cout << "The last password given to you was:  " << password << '\n';
     }
-    return 0;
+    return false;
 }
 
 } // namespace
 
-int run_application(const ApplicationOptions& options) {
+bool run_application(const ApplicationOptions& options) {
     if (options.smoke_test) {
-        return run_smoke_test(options);
+        run_smoke_test(options);
+        return false;
     }
     const SdlGuard sdl;
     if (options.viewer || options.level_file || !options.resource_name.empty()) {
         Viewer viewer(options);
-        return viewer.run();
+        viewer.run();
+        return false;
     }
     return run_game(options);
 }

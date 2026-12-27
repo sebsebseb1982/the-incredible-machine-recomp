@@ -4,6 +4,7 @@
 #include "screens.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tim {
@@ -17,6 +18,8 @@ public:
     void handle_event(const SDL_Event& event);
     void update(double seconds);
     void render();
+    // A line under the control panel, unless the help for the game controller is there.
+    void set_notice(std::string notice) { notice_ = std::move(notice); }
 
     std::string title() const;
     bool finished() const noexcept { return session_.screen() == Session::Screen::Finished; }
@@ -56,6 +59,7 @@ private:
     bool uses_controller_ = false;
     bool text_input_ = false;
     double pending_steps_ = 0;
+    std::string notice_;
 };
 
 } // namespace tim

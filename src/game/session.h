@@ -120,6 +120,11 @@ public:
     Point next_widget(int direction) const;
     std::vector<Point> stops() const; // All these places.
 
+    // Shows a window over the screen, instead of the one that may be there. Without `no`,
+    // there is only one button. `answer` may be empty.
+    void ask(std::string title, std::string text, std::string yes, std::string no,
+             std::function<void(bool)> answer);
+
     void tick();
 
     Screen screen() const noexcept { return screen_; }
@@ -184,8 +189,6 @@ private:
     void enter_puzzle(int number);
     void show_panel();
     void start_show(bool credits);
-    void ask(std::string title, std::string text, std::string yes, std::string no,
-             std::function<void(bool)> answer);
     void tell(std::string title, std::string text);
     void answer(bool yes);
     Point center(Widget widget) const;

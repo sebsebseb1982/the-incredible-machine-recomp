@@ -8,6 +8,10 @@ SDL2 is used for the window, input, rendering and audio. It is distributed under
 
 The cross-build, ELF inspection and packaging scripts of `tools/portmaster/` are adapted from [3D Ultra Minigolf — RECOMP](https://github.com/sebsebseb1982/3d-ultra-minigolf-recomp), by sebsebseb1982 and contributors, under the GNU GPL v3 or later. The exact source, the changes and the licenses of the runtime linked into the AArch64 binaries are listed in `tools/portmaster/THIRD_PARTY_NOTICES.md` and `tools/portmaster/licenses/`.
 
+## Reused update code
+
+`src/update/` and its tests are adapted from [3D Ultra Minigolf — RECOMP](https://github.com/sebsebseb1982/3d-ultra-minigolf-recomp), which took them from [Crusader: No Remorse — DECOMP](https://github.com/sebsebseb1982/crusader-no-remorse-decomp), both by sebsebseb1982 under the GNU GPL v3 or later. On Linux, the libcurl of the system is loaded when the player agrees to look for updates; it is neither linked nor distributed.
+
 ## Reconstruction references
 
 - **OpenTIM**, Danny Spencer and contributors, GPL-3.0, <https://github.com/mrfixit2001/OpenTIM>: reference for the resource and level structures. This project is a new C++ implementation; no OpenTIM source file is compiled here.

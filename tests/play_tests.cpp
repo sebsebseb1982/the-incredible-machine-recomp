@@ -5,14 +5,22 @@
 #define SDL_MAIN_HANDLED
 #include "../src/platform/audio_output.h"
 #include "../src/platform/game_screen.h"
+#include "../src/platform/updates.h"
+#include "core/file_io.h"
+#include "core/sha256.h"
+#include "update_fixtures.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
+#include <functional>
 #include <filesystem>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -261,6 +269,153 @@ void play_with_keyboard(Player& player) {
     player.key(SDLK_RETURN);
 }
 
+// The updates, from the first question to the new executable, without network.
+class UpdatePlayer {
+public:
+    UpdatePlayer(Player& player, const std::filesystem::path& directory)
+        : player_(player), directory_(directory) {
+        std::filesystem::remove_all(directory);
+        tim::write_file_bytes(executable(), tim::Bytes{'o', 'l', 'd'});
+        player.key(SDLK_ESCAPE); // From the board to the control panel.
+    }
+    ~UpdatePlayer() {
+        updates_.reset();
+        std::error_code ignored;
+        std::filesystem::remove_all(directory_, ignored);
+    }
+
+    std::filesystem::path executable() const { return directory_ / "tim-recomp.exe"; }
+    tim::Updates& updates() { return *updates_; }
+
+    // As the program does.
+    void start(const std::string& version) {
+        const std::string name = "the-incredible-machine-9.8.7-windows-x64.zip";
+        const std::string base = std::string(tim::release_download_prefix) + "v9.8.7/";
+        const tim::Bytes archive(std::begin(zip_archive), std::end(zip_archive));
+        tim::Updates::Setup setup;
+        setup.hooks.fetch = [=, this](const std::string& url) -> std::optional<std::string> {
+            ++requests;
+            if (url == tim::latest_release_url) {
+                return "{\"tag_name\": \"v9.8.7\", \"assets\": [{\"name\": \"" + name +
+                       "\", \"browser_download_url\": \"" + base + name +
+                       "\"}, {\"name\": \"SHA256SUMS\", \"browser_download_url\": \"" + base +
+                       "SHA256SUMS\"}]}";
+            }
+            return (damaged ? std::string(64, '0') : tim::sha256_hex(archive)) + "  " + name + "\n";
+        };
+        setup.hooks.download = [=](const std::string&, const std::filesystem::path& file,
+                                   std::uint64_t,
+                                   const std::function<bool(std::uint64_t)>& progress) {
+            tim::write_file_bytes(file, archive);
+            return progress(archive.size());
+        };
+        setup.version = version;
+        setup.executable = executable();
+        setup.suffix = "-windows-x64.zip";
+        setup.settings = directory_ / "tim-recomp.cfg";
+        setup.open_page = [this](const std::string& url) { page = url; };
+        updates_.emplace(std::move(setup));
+    }
+
+    // Until a window with this title, or until the program must start again.
+    void wait_for(const std::string& title, const std::string& picture = {}) {
+        const auto& session = player_.game().session();
+        for (int i = 0; i < 500; ++i) {
+            updates_->update(player_.game().session());
+            if (title.empty() ? updates_->restarts()
+                              : session.dialog() && session.dialog()->title == title) {
+                if (!picture.empty()) {
+                    player_.screenshot(picture);
+                }
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        throw std::runtime_error("update: no window " + title);
+    }
+    void require_silence(const std::string& what) {
+        for (int i = 0; i < 20; ++i) {
+            updates_->update(player_.game().session());
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        require(!player_.game().session().dialog(), what);
+    }
+
+    std::atomic<int> requests{0};
+    bool damaged = false;
+    std::string page;
+
+private:
+    Player& player_;
+    std::filesystem::path directory_;
+    std::optional<tim::Updates> updates_;
+};
+
+void update_the_program(Player& player) {
+    UpdatePlayer program(player, std::filesystem::temp_directory_path() / "tim-play-tests-update");
+    auto& session = player.game().session();
+
+    program.start("dev-1234567");
+    program.require_silence("update: a build that is not a release asks");
+
+    // No is remembered, and nothing was asked to the network.
+    program.start("1.0.0");
+    program.wait_for("UPDATES", "update-consent");
+    player.key(SDLK_n);
+    program.start("1.0.0");
+    program.require_silence("update: asked twice");
+    require(program.requests == 0, "update: went online without consent");
+
+    // The player changes their mind, but not today.
+    program.updates().show(session);
+    program.wait_for("UPDATES");
+    player.key(SDLK_y);
+    program.wait_for("NEW VERSION", "update-offer");
+    player.key(SDLK_l);
+    program.require_silence("update: offered twice");
+    player.game().set_notice(program.updates().notice());
+    require(!program.updates().notice().empty(), "update: no notice");
+    player.screenshot("update-notice");
+
+    // Yes is remembered. A damaged file changes nothing.
+    program.damaged = true;
+    program.start("1.0.0");
+    program.wait_for("NEW VERSION");
+    player.key(SDLK_i);
+    program.wait_for("UPDATE FAILED", "update-failed");
+    require(tim::read_file_bytes(program.executable()).size() == 3, "update: damaged file used");
+    player.key(SDLK_w);
+    require(program.page == tim::releases_page, "update: no web page");
+
+    program.damaged = false;
+    program.updates().show(session);
+    program.wait_for("NEW VERSION");
+    player.key(SDLK_i);
+    program.wait_for("");
+    require(tim::read_file_bytes(program.executable()).size() > 3, "update: not installed");
+    require(tim::clean_after_update(program.executable().parent_path()) == 0 &&
+                !std::filesystem::exists(program.executable().string() + ".old"),
+            "update: old file kept");
+
+    // Once up to date, only the player's own question gets an answer.
+    player.key(SDLK_ESCAPE); // The last progress window, if it was shown.
+    if (session.screen() != tim::Session::Screen::Panel) {
+        player.key(SDLK_ESCAPE);
+    }
+    program.start("9.8.7");
+    program.require_silence("update: nothing new, but a window");
+    program.updates().show(session);
+    program.wait_for("UPDATES");
+    player.key(SDLK_y);
+    for (int i = 0; i < 500 && !session.dialog(); ++i) {
+        program.updates().update(session);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    require(session.dialog() && session.dialog()->text == "Version 9.8.7 is the latest one.",
+            "update: no answer");
+    player.key(SDLK_RETURN);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -307,6 +462,10 @@ int main(int argc, char** argv) {
                 audio.update(player.game().session());
             }
             require(player.game().session().take_sounds().empty(), "effects left aside");
+        }
+        {
+            Player player(archive, "L1.LEV", screenshots);
+            update_the_program(player);
         }
         play("L1.LEV", play_with_mouse);
         play("L2.LEV", play_with_controller);

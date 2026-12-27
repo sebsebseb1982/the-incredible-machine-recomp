@@ -399,6 +399,8 @@ void GameScreen::render() {
     screens_.draw(session_);
     if (uses_controller_) {
         screens_.draw_hint(hint());
+    } else if (session_.screen() == Session::Screen::Panel && !session_.dialog()) {
+        screens_.draw_hint(notice_);
     }
 }
 

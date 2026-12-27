@@ -27,6 +27,7 @@ Checksums are in `SHA256SUMS`.
 | Put the part back in the bin | recycling handle | Backspace, Delete | B |
 | Run, stop | picture at the top right | — | Start |
 | Full screen | — | F11, Alt+Enter | — |
+| Updates, on the control panel | — | U | — |
 
 The V key wins the puzzle while the machine is running, as in the original.
 
@@ -34,12 +35,18 @@ The V key wins the puzzle while the machine is running, as in the original.
 
 The `data/` directory is never modified. The progress (`TIM.CFG`) and the saved machines (`*.TIM`) go to the user's data directory, or to the one given with `--saves`. On the first launch, the progress of the `TIM.CFG` of your DOS copy is taken over.
 
+### Updates
+
+On Windows and Linux, the game asks once whether it may look for a new version at each start. If you agree, it asks GitHub for the latest release, and offers to install a newer one and start again. It sends nothing about you, checks the SHA-256 of the file and never touches the `data/` directory. Press U on the control panel to change your answer or to look again; `--offline` never looks. On Linux, this needs libcurl, which most distributions have.
+
+Version 0.2.0 and earlier cannot update themselves: download the next one by hand. PortMaster updates its own games, and builds from source never look for updates.
+
 ### Differences from the original
 
 - The copy protection page is not reproduced.
 - The sound is that of an AdLib card with a Sound Blaster. Other cards are not imitated.
 - The save window cannot change directory.
-- The gamepad and the help shown below the picture are additions. This help, `--help` and the error messages are in French for now; the game itself is in English.
+- The updates, the gamepad and the help shown below the picture are additions. This help, `--help` and the error messages are in French for now; the game itself is in English.
 
 ## Principle
 
@@ -126,6 +133,7 @@ Analysis output contains decompiled code and is not published in this repository
 - `src/core`: resources, images, fonts, levels and compression, with bounds checking;
 - `src/game`: parts, simulation, goals, puzzles, progress and sequence of screens;
 - `src/audio`: sound bank, sequencer, AdLib driver and FM synthesis;
+- `src/update`: search and installation of the releases of the port, without SDL;
 - `src/platform`: SDL2 window, rendering, input and audio — the only place that knows about SDL;
 - `tools/native`: the `tim-data` tool; `tools/analysis`: static analysis tools; `tools/portmaster`: AArch64 build and package.
 

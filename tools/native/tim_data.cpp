@@ -21,7 +21,7 @@
 #include <vector>
 
 #ifndef TIM_VERSION
-#define TIM_VERSION "0.1.0"
+#define TIM_VERSION "dev"
 #endif
 
 namespace {

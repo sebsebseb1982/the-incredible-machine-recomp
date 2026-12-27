@@ -6,7 +6,7 @@ option(TIM_BUILD_TESTS "Build host-side tests" ON)
 set(TIM_GAME_DATA "" CACHE PATH "Your copy of the game, to also test with real levels")
 option(TIM_SANITIZE "Build with AddressSanitizer (plus UBSan outside MSVC)" OFF)
 option(TIM_FETCH_SDL "Download SDL2 when no system package is found" ON)
-set(TIM_VERSION "" CACHE STRING "Version reported by tim-recomp --version")
+set(TIM_VERSION "" CACHE STRING "Version of a release; others never look for updates")
 set(TIM_SDL2_STUB_LIB "" CACHE FILEPATH "AArch64 SDL2 link-only stub (PortMaster)")
 set(TIM_SDL2_HEADERS "" CACHE PATH "SDL2 headers for the PortMaster stub")
 
@@ -52,14 +52,32 @@ add_library(tim_core STATIC
 target_include_directories(tim_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_features(tim_core PUBLIC cxx_std_20)
 
+# The updates of the port itself: the network and its files, without SDL.
+find_package(Threads REQUIRED)
+add_library(tim_update STATIC
+    src/update/archive.cpp
+    src/update/http_get.cpp
+    src/update/json.cpp
+    src/update/process.cpp
+    src/update/release.cpp
+    src/update/self_update.cpp
+    src/update/update_checker.cpp
+)
+target_link_libraries(tim_update PUBLIC tim_core Threads::Threads ${CMAKE_DL_LIBS})
+if(WIN32)
+    target_link_libraries(tim_update PRIVATE winhttp)
+endif()
+
 add_executable(tim-data tools/native/tim_data.cpp)
 target_link_libraries(tim-data PRIVATE tim_core)
 
 if(MSVC)
     target_compile_options(tim_core PRIVATE /W4 /permissive-)
+    target_compile_options(tim_update PRIVATE /W4 /permissive-)
     target_compile_options(tim-data PRIVATE /W4 /permissive-)
 else()
     target_compile_options(tim_core PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(tim_update PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(tim-data PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
@@ -112,15 +130,16 @@ if(TIM_BUILD_SDL)
         src/platform/level_renderer.cpp
         src/platform/screens.cpp
         src/platform/sdl_support.cpp
+        src/platform/updates.cpp
     )
-    target_link_libraries(tim-recomp PRIVATE tim_core ${TIM_SDL2_TARGET})
+    target_link_libraries(tim-recomp PRIVATE tim_core tim_update ${TIM_SDL2_TARGET})
     if(TARGET SDL2::SDL2main)
         target_link_libraries(tim-recomp PRIVATE SDL2::SDL2main)
     endif()
     if(TIM_VERSION)
         set(TIM_REPORTED_VERSION "${TIM_VERSION}")
     else()
-        set(TIM_REPORTED_VERSION "${PROJECT_VERSION}")
+        set(TIM_REPORTED_VERSION "dev")
     endif()
     target_compile_definitions(tim-recomp PRIVATE TIM_VERSION="${TIM_REPORTED_VERSION}")
     target_compile_definitions(tim-data PRIVATE TIM_VERSION="${TIM_REPORTED_VERSION}")
@@ -132,7 +151,7 @@ if(TIM_BUILD_SDL)
 endif()
 
 if(NOT TIM_VERSION)
-    set(TIM_VERSION "${PROJECT_VERSION}")
+    set(TIM_VERSION "dev")
 endif()
 if(NOT DEFINED TIM_REPORTED_VERSION)
     target_compile_definitions(tim-data PRIVATE TIM_VERSION="${TIM_VERSION}")
@@ -212,6 +231,10 @@ if(TIM_BUILD_TESTS)
         add_test(NAME sound-data COMMAND tim-sound-tests "${TIM_GAME_DATA}")
     endif()
 
+    add_executable(tim-update-tests tests/update_tests.cpp)
+    target_link_libraries(tim-update-tests PRIVATE tim_update)
+    add_test(NAME update COMMAND tim-update-tests)
+
     # Independent seeds, so that ctest -j runs them side by side.
     add_executable(tim-fuzz-tests tests/fuzz_tests.cpp)
     target_link_libraries(tim-fuzz-tests PRIVATE tim_core)
@@ -234,8 +257,9 @@ if(TIM_BUILD_TESTS)
             src/platform/level_renderer.cpp
             src/platform/screens.cpp
             src/platform/sdl_support.cpp
+            src/platform/updates.cpp
         )
-        target_link_libraries(tim-play-tests PRIVATE tim_core ${TIM_SDL2_TARGET})
+        target_link_libraries(tim-play-tests PRIVATE tim_core tim_update ${TIM_SDL2_TARGET})
         if(TIM_GAME_DATA)
             add_test(NAME play COMMAND tim-play-tests "${TIM_GAME_DATA}")
             set_tests_properties(play PROPERTIES
