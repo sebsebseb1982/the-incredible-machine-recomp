@@ -6,9 +6,13 @@ A reconstruction of the engine of *The Incredible Machine* (Sierra/Dynamix, 1993
 
 ## Playing
 
-1. [Build the game from source](#building).
+1. Download the latest version from the [Releases](https://github.com/sebsebseb1982/the-incredible-machine-recomp/releases) page, or [build it from source](#building):
+   - Windows: `the-incredible-machine-X.Y.Z-windows-x64.zip` — SDL2 is built into the executable; requires the *Visual C++ Redistributable* 2015-2022 x64;
+   - Linux: `the-incredible-machine-X.Y.Z-linux-x64.tar.gz` — requires SDL2 (`sudo apt install libsdl2-2.0-0`, or your distribution's equivalent).
 2. Copy the files from your own copy of the game into `data/`: `RESOURCE.MAP` and `RESOURCE.001` to `RESOURCE.004`. File name case is ignored.
 3. Run `tim-recomp --data data`.
+
+Checksums are in `SHA256SUMS`. The PortMaster package is not published until it has been tried on a console.
 
 | Action | Mouse | Keyboard | Gamepad |
 | --- | --- | --- | --- |
@@ -123,6 +127,14 @@ Analysis output contains decompiled code and is not published in this repository
 - `src/audio`: sound bank, sequencer, AdLib driver and FM synthesis;
 - `src/platform`: SDL2 window, rendering, input and audio — the only place that knows about SDL;
 - `tools/native`: the `tim-data` tool; `tools/analysis`: static analysis tools; `tools/portmaster`: AArch64 build and package.
+
+## Versioning
+
+Versions are calculated automatically from [Conventional Commits](https://www.conventionalcommits.org): `fix:` increments the patch version; `feat:` and breaking changes increment the minor version. Every release is built and tested on Windows and Linux. See [docs/RELEASING.md](docs/RELEASING.md) for details.
+
+## Contributing and support
+
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide. To report a bug or suggest an improvement, [open an issue](https://github.com/sebsebseb1982/the-incredible-machine-recomp/issues/new/choose). To support the project financially, see [SPONSORING.md](SPONSORING.md).
 
 ## License and rights
 

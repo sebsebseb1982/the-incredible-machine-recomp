@@ -1,0 +1,86 @@
+name: Release
+
+# Every push to master is analysed with Conventional Commits (.releaserc.json).
+# When a release is due, ci.yml tests and builds the deliverables, which are
+# then attached to a new vX.Y.Z GitHub release. See docs/RELEASING.md.
+#
+# Versions are counted from the v0.0.0 tag, pushed by hand on the first commit.
+# It cannot be created here: GITHUB_TOKEN may not push a tag on a commit whose
+# workflow files differ from those of master.
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Compute next version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      published: ${{ steps.semrel.outputs.new_release_published }}
+      version: ${{ steps.semrel.outputs.new_release_version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Without any tag, semantic-release would publish 1.0.0.
+      - id: baseline
+        name: Look for a version tag
+        run: |
+          if [ -n "$(git tag --list 'v*' --merged HEAD)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No version tag: push v0.0.0 on the first commit to enable releases (docs/RELEASING.md)."
+          fi
+      - id: semrel
+        if: steps.baseline.outputs.found == 'true'
+        uses: cycjimmy/semantic-release-action@v4
+        with:
+          dry_run: true
+          extra_plugins: |
+            conventional-changelog-conventionalcommits@8.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build:
+    name: Build
+    needs: version
+    if: needs.version.outputs.published == 'true'
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  publish:
+    name: Publish release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum -- *.zip *.tar.gz > SHA256SUMS
+      - uses: cycjimmy/semantic-release-action@v4
+        with:
+          extra_plugins: |
+            conventional-changelog-conventionalcommits@8.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

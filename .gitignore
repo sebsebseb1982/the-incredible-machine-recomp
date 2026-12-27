@@ -34,7 +34,8 @@ analysis/decompilation/
 analysis/ghidra/
 # Notes et exports REA, documentation de travail : locaux
 analysis/rea/
-docs/
+docs/*
+!docs/RELEASING.md
 TODO.md
 analysis/*.exe
 analysis/*.bin

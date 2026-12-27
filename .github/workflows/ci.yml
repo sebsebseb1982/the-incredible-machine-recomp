@@ -1,22 +1,29 @@
 name: CI
 
-# Native binaries are built and tested on the host. PortMaster binaries are
-# cross-compiled and inspected statically only; they are never executed here.
+# Tests the project and builds every deliverable. No original game data is
+# available here: the tests that need it are only added with TIM_GAME_DATA.
+# release.yml calls this workflow with the version to publish.
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Version of the deliverables, without the leading "v"
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 env:
-  TIM_VERSION: 0.1.0
-
-defaults:
-  run:
-    shell: bash
+  INPUT_VERSION: ${{ inputs.version }}
 
 jobs:
-  native:
+  desktop:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -25,89 +32,96 @@ jobs:
         include:
           - name: windows-x64
             os: windows-2022
-            # The project can fetch its pinned SDL2 when no config package exists.
+            # SDL2 is compiled from the pinned sources and linked statically.
             cmake_args: -G "Visual Studio 17 2022" -A x64 -DCMAKE_DISABLE_FIND_PACKAGE_SDL2=TRUE
+            bin: build/Release
+            exe: .exe
           - name: linux-x64
             os: ubuntu-22.04
-            cmake_args: -G Ninja
+            cmake_args: -G Ninja -DTIM_FETCH_SDL=OFF
+            bin: build
+            exe: ""
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install native build dependencies (Linux)
+      - name: Set version
+        run: echo "VERSION=${INPUT_VERSION:-dev-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
+      - name: Install SDL2 (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get -o Acquire::Retries=5 update
           sudo apt-get -o Acquire::Retries=5 install -y cmake ninja-build g++ libsdl2-dev
-      - name: Configure native CMake build
-        run: >-
-          cmake -S . -B build ${{ matrix.cmake_args }}
-          -DCMAKE_BUILD_TYPE=Release
-          -DTIM_BUILD_SDL=ON
-          -DTIM_BUILD_TESTS=ON
-          -DTIM_VERSION="$TIM_VERSION"
-      - name: Build native targets
+      - name: Configure
+        run: cmake -S . -B build ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Release -DTIM_VERSION="$VERSION"
+      - name: Build
         run: cmake --build build --config Release --parallel
-      - name: Run native CTest tests
+      - name: Test
         run: ctest --test-dir build -C Release --output-on-failure --parallel 4
+      - name: Package
+        env:
+          BIN: ${{ matrix.bin }}
+          EXE: ${{ matrix.exe }}
+        run: |
+          pkg="the-incredible-machine-${VERSION}-${{ matrix.name }}"
+          mkdir -p "dist/$pkg/data" "dist/$pkg/licenses"
+          cp "$BIN/tim-recomp$EXE" "$BIN/tim-data$EXE" "dist/$pkg/"
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md "dist/$pkg/"
+          cp licenses/SDL2.txt "dist/$pkg/licenses/"
+          cp data/PUT_GAME_DATA_HERE.txt "dist/$pkg/data/"
+          "dist/$pkg/tim-recomp$EXE" --version | grep -F "$VERSION"
+          cd dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a -tzip "$pkg.zip" "$pkg" > /dev/null
+          else
+            tar czf "$pkg.tar.gz" "$pkg"
+          fi
+          rm -rf "$pkg"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
 
   sanitizers:
     name: linux-x64 ASan/UBSan
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6
-      - name: Build parsers and tests with sanitizers
+      - name: Build the core and its tests with sanitizers
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTIM_SANITIZE=ON -DTIM_BUILD_SDL=OFF
           cmake --build build --parallel
-      - name: Run tests and bounded fuzzing
+      - name: Run the tests and the bounded fuzzing
         run: ctest --test-dir build --output-on-failure --parallel 4
 
+  # Builds and checks the WIP package without uploading it: it must not be
+  # distributed before it has been tried on a console.
   portmaster-aarch64:
-    name: PortMaster AArch64 (static inspection only)
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install pinned PortMaster tools
-        run: python -m pip install -r tools/requirements-portmaster.txt
-      - name: Run focused tooling tests
-        run: |
-          python -m unittest discover -s tests -p "test_portmaster.py" -v
-          python -m unittest discover -s tests -p "test_package.py" -v
-      - name: Cross-compile tim-recomp and tim-data
-        run: python tools/portmaster/build.py --version "$TIM_VERSION"
-      - name: Inspect game ELF without executing it
-        run: >-
-          python tools/portmaster/inspect_elf.py build-portmaster/tim-recomp
-          --require-sdl --require-stripped --max-glibc 2.28
-          --output tim-recomp-elf.json
-      - name: Inspect data-tool ELF without executing it
-        run: >-
-          python tools/portmaster/inspect_elf.py build-portmaster/tim-data
-          --require-stripped --max-glibc 2.28
-          --output tim-data-elf.json
-      - name: Validate launcher and metadata syntax
-        run: |
-          bash -n "tools/portmaster/port/The Incredible Machine.sh"
-          python -m json.tool tools/portmaster/port/port.json > /dev/null
-      - name: Package twice and verify reproducibility
+      - name: Set version
+        run: echo "VERSION=${INPUT_VERSION:-dev-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
+      - run: python -m pip install -r tools/requirements-portmaster.txt
+      - name: Check the launcher syntax
+        run: bash -n "tools/portmaster/port/The Incredible Machine.sh"
+      - name: Cross-build
+        run: python tools/portmaster/build.py --version "$VERSION"
+      # Inspects both ELF files, which are never run here.
+      - name: Package twice and compare
         run: |
           python tools/portmaster/package.py --allow-wip --output dist
           python tools/portmaster/package.py --allow-wip --output dist-repro
           cmp dist/tim-recomp-wip.zip dist-repro/tim-recomp-wip.zip
-      - uses: actions/upload-artifact@v6
-        with:
-          name: package-portmaster-aarch64-wip
-          path: dist/tim-recomp-wip.zip*
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v6
-        with:
-          name: portmaster-elf-reports
-          path: |
-            tim-recomp-elf.json
-            tim-data-elf.json
-          if-no-files-found: error
+      - name: Test
+        run: |
+          python -m unittest discover -s tests -p "test_portmaster.py"
+          python -m unittest discover -s tests -p "test_package.py"

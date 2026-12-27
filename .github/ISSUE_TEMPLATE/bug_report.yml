@@ -1,0 +1,121 @@
+name: Bug report
+description: Something does not work, or differs from the original game
+title: "[Bug] "
+labels: ["bug"]
+assignees: ["sebsebseb1982"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. The more precise the report, the easier it is to reproduce and fix.
+        This repository contains **no game files**: never attach the game's executable, levels, music or archives.
+
+  - type: input
+    id: version
+    attributes:
+      label: Port version
+      description: Output of `tim-recomp --version` (for example `0.1.0`), or the release tag you downloaded. For a build from source, give the commit hash.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: puzzle
+    attributes:
+      label: Puzzle or screen
+      description: Number of the puzzle, freeform mode, or the screen or menu concerned.
+      placeholder: "Puzzle 12"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: What happens, and what you expected instead (or what the original game does).
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Which parts to place, where, and what to do to trigger the bug.
+      placeholder: |
+        1. Open puzzle 12
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: data-details
+    attributes:
+      label: Game data check
+      description: Output of `tim-data --data` followed by your game folder, then `check`. It tells whether your files are the supported version.
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: data-source
+    attributes:
+      label: Game data source
+      description: Optional. Where your copy of the game comes from (original disks, CD, compilation...).
+    validations:
+      required: false
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - PortMaster (handheld)
+        - Other (please explain below)
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment details
+      description: OS version, graphics card, controller used, device and firmware for a handheld, and any command-line options.
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Optional, but very useful when a machine does not behave as expected. Drag and drop an image into this field.
+    validations:
+      required: false
+
+  - type: textarea
+    id: video
+    attributes:
+      label: Video
+      description: Optional. Drag and drop a short video (GitHub accepts `.mp4` and `.mov` up to 10 MB), or paste a link.
+    validations:
+      required: false
+
+  - type: textarea
+    id: machine
+    attributes:
+      label: Saved machine
+      description: |
+        Optional, for a bug in freeform mode. Save **your own** machine, zip its `.TIM` file, then drag the `.zip` into this field, because GitHub refuses files without a known extension.
+        They are in `%APPDATA%\tim-recomp` on Windows, `~/.local/share/tim-recomp` on Linux and `ports/tim-recomp/conf` with PortMaster, or in the directory given with `--saves`.
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: Optional. Console output or error messages; with PortMaster, the contents of `ports/tim-recomp/log.txt`.
+      render: text
+    validations:
+      required: false
