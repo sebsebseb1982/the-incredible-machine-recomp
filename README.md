@@ -1,18 +1,19 @@
 # The Incredible Machine — RECOMP
 
-A reconstruction of the engine of *The Incredible Machine* (Sierra/Dynamix, 1993, DOS version 1.0) in **C++20/SDL2**, for Windows, Linux and, experimentally, PortMaster AArch64 handhelds.
+A reconstruction of the engine of *The Incredible Machine* (Sierra/Dynamix, 1993, DOS version 1.0) in **C++20/SDL2**, for Windows, Linux and PortMaster AArch64 handhelds.
 
-> **Status: alpha.** The 87 puzzles, the freeform mode, the menus, the music, the sounds and the saved progress are reconstructed from `TIM.EXE`. The tests win 74 puzzles with the same moves as a player; no solution is known yet for the 13 others. **No one has played a complete game yet**, nothing has been compared with the original game running, and the PortMaster version has not been tried on a console.
+> **Status: alpha.** The 87 puzzles, the freeform mode, the menus, the music, the sounds and the saved progress are reconstructed from `TIM.EXE`. The tests win 74 puzzles with the same moves as a player; no solution is known yet for the 13 others. **No one has played a complete game yet**, nothing has been compared with the original game running, and the PortMaster version has only been tried briefly, on one console.
 
 ## Playing
 
 1. Download the latest version from the [Releases](https://github.com/sebsebseb1982/the-incredible-machine-recomp/releases) page, or [build it from source](#building):
    - Windows: `the-incredible-machine-X.Y.Z-windows-x64.zip` — SDL2 is built into the executable; requires the *Visual C++ Redistributable* 2015-2022 x64;
-   - Linux: `the-incredible-machine-X.Y.Z-linux-x64.tar.gz` — requires SDL2 (`sudo apt install libsdl2-2.0-0`, or your distribution's equivalent).
+   - Linux: `the-incredible-machine-X.Y.Z-linux-x64.tar.gz` — requires SDL2 (`sudo apt install libsdl2-2.0-0`, or your distribution's equivalent);
+   - AArch64 handhelds (PortMaster): `the-incredible-machine-X.Y.Z-portmaster-aarch64.zip` — see [its installation guide](tools/portmaster/port/README.md), which replaces the next steps.
 2. Copy the files from your own copy of the game into `data/`: `RESOURCE.MAP` and `RESOURCE.001` to `RESOURCE.004`. File name case is ignored.
 3. Run `tim-recomp --data data`.
 
-Checksums are in `SHA256SUMS`. The PortMaster package is not published until it has been tried on a console.
+Checksums are in `SHA256SUMS`.
 
 | Action | Mouse | Keyboard | Gamepad |
 | --- | --- | --- | --- |
@@ -61,7 +62,7 @@ Only DOS version 1.0 is supported:
 | --- | --- |
 | Windows x64 | builds, 19 tests passed locally with the game data |
 | Linux x64 | builds and tests run in CI only, without the game data; never played |
-| PortMaster AArch64 | binaries built and inspected, reproducible ZIP package; **never tried on a console** |
+| PortMaster AArch64 | played briefly on an RG40XX H with muOS; other consoles and firmware not tried |
 
 ## Building
 

@@ -534,6 +534,46 @@ SessionPaths session_paths(const ApplicationOptions& options) {
     return paths;
 }
 
+// On a handheld, this log is all there is to understand a problem.
+void log_display(SDL_Renderer* renderer) {
+    SDL_version version{};
+    SDL_GetVersion(&version);
+    SDL_RendererInfo info{};
+    SDL_GetRendererInfo(renderer, &info);
+    int width = 0;
+    int height = 0;
+    SDL_GetRendererOutputSize(renderer, &width, &height);
+    const char* driver = SDL_GetCurrentVideoDriver();
+    std::cout << "Affichage: SDL " << int{version.major} << '.' << int{version.minor} << '.'
+              << int{version.patch} << ", " << (driver ? driver : "?") << ", "
+              << (info.name ? info.name : "?") << ", " << width << 'x' << height << std::endl;
+}
+
+// Time spent on each picture, without the waiting time.
+class FrameTimes {
+public:
+    void add(double seconds) {
+        ++count_;
+        total_ += seconds;
+        longest_ = std::max(longest_, seconds);
+        slow_ += seconds > 1.0 / 30 ? 1 : 0;
+    }
+
+    void log() const {
+        if (count_ != 0) {
+            std::cout << "Images: " << count_ << ", moyenne " << 1000 * total_ / count_
+                      << " ms, maximum " << 1000 * longest_ << " ms, plus de 33 ms: " << slow_
+                      << '\n';
+        }
+    }
+
+private:
+    std::size_t count_ = 0;
+    std::size_t slow_ = 0;
+    double total_ = 0;
+    double longest_ = 0;
+};
+
 int run_game(const ApplicationOptions& options) {
     const auto archive = ResourceArchive::open(options.data_directory);
     const bool hidden = options.screenshot.has_value();
@@ -548,7 +588,9 @@ int run_game(const ApplicationOptions& options) {
         save_screenshot(renderer.get(), *options.screenshot, [&game] { game.render(); });
         return 0;
     }
+    log_display(renderer.get());
     AudioOutput audio(archive);
+    FrameTimes times;
     SDL_ShowCursor(SDL_DISABLE); // The game draws its own.
     bool fullscreen = options.fullscreen;
     bool running = true;
@@ -582,8 +624,10 @@ int run_game(const ApplicationOptions& options) {
         update_scaling(renderer.get());
         game.render();
         SDL_RenderPresent(renderer.get());
+        times.add(std::chrono::duration<double>(std::chrono::steady_clock::now() - now).count());
         SDL_Delay(8);
     }
+    times.log();
     // As the original when it goes back to DOS.
     std::cout << "\nThanks for playing 'The Incredible Machine'.\n";
     if (const auto& password = game.session().last_password(); !password.empty()) {

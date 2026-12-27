@@ -145,7 +145,7 @@ class SyntheticPackageTests(unittest.TestCase):
     def create_dummy_package(self, build: Path, output: Path) -> Path:
         # No real cross compiler or ELF file is needed for package behavior tests.
         with mock.patch.object(package, "validate_binary"), mock.patch.object(package, "validate_no_build_paths"):
-            return package.create_package(build, output, allow_wip=True)
+            return package.create_package(build, output)
 
     def test_package_has_sorted_safe_entries_and_fixed_metadata(self) -> None:
         with tempfile.TemporaryDirectory(prefix="tim-package-test-") as temporary:
@@ -180,13 +180,6 @@ class SyntheticPackageTests(unittest.TestCase):
                 first.with_name(first.name + ".sha256").read_bytes(),
                 second.with_name(second.name + ".sha256").read_bytes(),
             )
-
-    def test_allow_wip_is_mandatory(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="tim-package-wip-") as temporary:
-            root = Path(temporary)
-            with self.assertRaisesRegex(RuntimeError, "allow-wip"):
-                package.create_package(root / "missing", root / "dist", allow_wip=False)
-            self.assertFalse((root / "dist").exists())
 
     def test_zip_writer_rejects_proprietary_dummy_file(self) -> None:
         with tempfile.TemporaryDirectory(prefix="tim-package-blacklist-") as temporary:

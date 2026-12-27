@@ -99,8 +99,6 @@ jobs:
       - name: Run the tests and the bounded fuzzing
         run: ctest --test-dir build --output-on-failure --parallel 4
 
-  # Builds and checks the WIP package without uploading it: it must not be
-  # distributed before it has been tried on a console.
   portmaster-aarch64:
     runs-on: ubuntu-22.04
     steps:
@@ -118,10 +116,17 @@ jobs:
       # Inspects both ELF files, which are never run here.
       - name: Package twice and compare
         run: |
-          python tools/portmaster/package.py --allow-wip --output dist
-          python tools/portmaster/package.py --allow-wip --output dist-repro
-          cmp dist/tim-recomp-wip.zip dist-repro/tim-recomp-wip.zip
+          python tools/portmaster/package.py --output dist
+          python tools/portmaster/package.py --output dist-repro
+          cmp dist/tim-recomp.zip dist-repro/tim-recomp.zip
       - name: Test
         run: |
           python -m unittest discover -s tests -p "test_portmaster.py"
           python -m unittest discover -s tests -p "test_package.py"
+      - name: Name the package after its version
+        run: mv dist/tim-recomp.zip "dist/the-incredible-machine-${VERSION}-portmaster-aarch64.zip"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-portmaster-aarch64
+          path: dist/*.zip
+          if-no-files-found: error

@@ -8,10 +8,11 @@
 | --- | --- |
 | `package-windows-x64` | `.zip`: `tim-recomp.exe` and `tim-data.exe`, static SDL2 |
 | `package-linux-x64` | `.tar.gz`: `tim-recomp` and `tim-data`, system SDL2 |
+| `package-portmaster-aarch64` | PortMaster `.zip`: `tim-recomp`, `tim-data` and the launcher, system SDL2 |
 
 Outside releases, the version is `dev-<commit>`. The Windows binary requires the *Visual C++ Redistributable* 2015-2022 x64. The Linux binary is built on Ubuntu 22.04 and requires `libsdl2-2.0-0`.
 
-The PortMaster package is also built and checked, but it is **neither uploaded nor released** until it has been tried on a console. To publish it afterwards, rename the ZIP with its version and upload it as `package-portmaster-aarch64` in `ci.yml`: `release.yml` collects every `package-*` artifact.
+The PortMaster package is built twice, to check that it is reproducible, and its binaries are inspected but never run in CI: try it on a console after changing the launcher or the platform code. `release.yml` collects every `package-*` artifact.
 
 The original game data is not available in CI: the tests that need it are only added by `-DTIM_GAME_DATA=<absolute path>`, so run them locally before a release. A separate job runs the core tests and the fuzzing with AddressSanitizer and UBSan on Linux.
 
@@ -29,7 +30,7 @@ Releases are fully automated by [`release.yml`](../.github/workflows/release.yml
 | `feat:`, or a breaking change (`!`, `BREAKING CHANGE`) | minor |
 | `docs:`, `chore:`, `ci:`, `test:`…, or a message without a type | none |
 
-When a release is due, `ci.yml` is run again with its number, then a GitHub release `vX.Y.Z` is created with generated notes, the two archives and `SHA256SUMS`.
+When a release is due, `ci.yml` is run again with its number, then a GitHub release `vX.Y.Z` is created with generated notes, the three archives and `SHA256SUMS`.
 
 There is nothing to do by hand: to publish a version, merge or push a `fix:` or `feat:` commit.
 

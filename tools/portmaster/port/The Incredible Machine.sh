@@ -1,7 +1,6 @@
 #!/bin/bash
-# PORTMASTER WIP: tim-recomp.zip, The Incredible Machine.sh
+# PORTMASTER: tim-recomp.zip, The Incredible Machine.sh
 # Requires the user's own The Incredible Machine DOS 1.0 data.
-# This launcher and the cross-compiled binaries have not been tested on hardware.
 
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -37,6 +36,7 @@ export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 export LD_LIBRARY_PATH="$gamedir/libs.${DEVICE_ARCH}:$LD_LIBRARY_PATH"
 
 chmod +x "$gamedir/tim-recomp.aarch64" "$gamedir/tim-data.aarch64"
+"$gamedir/tim-recomp.aarch64" --version
 
 # DOS filenames are case-insensitive. Check the required original inputs before
 # starting the reconstruction; no original files are supplied in the package.

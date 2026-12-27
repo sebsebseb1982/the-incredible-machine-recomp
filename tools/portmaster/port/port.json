@@ -4,14 +4,14 @@
   "items": ["The Incredible Machine.sh", "tim-recomp"],
   "items_opt": null,
   "attr": {
-    "title": "The Incredible Machine (experimental)",
-    "porter": "local-wip",
-    "desc": "An experimental C++20 reconstruction of The Incredible Machine for DOS 1.0. You must supply your own original DOS data files. This PortMaster port is WIP and has not been tested on hardware.",
+    "title": "The Incredible Machine",
+    "porter": "sebsebseb1982",
+    "desc": "Build absurd machines to solve the 87 puzzles of The Incredible Machine, a 1993 game by Dynamix, or play freely. This is a reconstruction of the engine of its DOS 1.0 version. Original game data is required.",
     "inst": "Copy your own The Incredible Machine DOS 1.0 files to ports/tim-recomp/data: RESOURCE.MAP and RESOURCE.001 through RESOURCE.004. Original game data is not included.",
     "genres": ["puzzle"],
     "image": {},
     "rtr": false,
-    "exp": true,
+    "exp": false,
     "runtime": null,
     "reqs": [],
     "arch": ["aarch64"]

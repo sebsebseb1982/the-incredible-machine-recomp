@@ -38,6 +38,9 @@ AudioOutput::AudioOutput(const ResourceArchive& archive) {
         return;
     }
     sample_rate_ = obtained.freq;
+    const char* driver = SDL_GetCurrentAudioDriver();
+    std::cout << "Son: " << (driver ? driver : "?") << ", " << obtained.freq << " Hz, "
+              << obtained.samples << " echantillons" << std::endl;
     SDL_PauseAudioDevice(device_, 0);
 }
 

@@ -22,11 +22,11 @@ SPEC.loader.exec_module(inspect_elf)
 
 
 class PortMetadataTests(unittest.TestCase):
-    def test_port_json_schema_and_wip_flags(self) -> None:
+    def test_port_json_schema_and_flags(self) -> None:
         metadata = json.loads((PORT / "port.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["version"], 4)
         self.assertEqual(metadata["items"], ["The Incredible Machine.sh", "tim-recomp"])
-        self.assertIs(metadata["attr"]["exp"], True)
+        self.assertIs(metadata["attr"]["exp"], False)
         self.assertIs(metadata["attr"]["rtr"], False)
         self.assertEqual(metadata["attr"]["arch"], ["aarch64"])
         self.assertIn("DOS 1.0", metadata["attr"]["desc"])
@@ -45,11 +45,10 @@ class PortMetadataTests(unittest.TestCase):
                 self.assertEqual(struct.unpack(">II", data[16:24]), dimensions)
                 self.assertIn(b"IDAT", data)
 
-    def test_readme_is_explicitly_wip_and_untested(self) -> None:
+    def test_readme_names_the_tested_console(self) -> None:
         text = (PORT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("WIP", text)
-        self.assertIn("untested on hardware", text)
-        self.assertIn("--allow-wip", text)
+        self.assertIn("RG40XX H", text)
+        self.assertIn("muOS", text)
 
 
 class LauncherTests(unittest.TestCase):

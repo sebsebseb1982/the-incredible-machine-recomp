@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a reproducible WIP PortMaster ZIP without original game data.
+"""Create a reproducible PortMaster ZIP without original game data.
 
 SPDX-License-Identifier: GPL-3.0-or-later
 Adapted from 3d-ultra-minigolf-recomp commit
@@ -30,7 +30,7 @@ from inspect_elf import inspect_elf, validate
 
 PORT_DIRECTORY = "tim-recomp"
 LAUNCHER = "The Incredible Machine.sh"
-ARCHIVE_NAME = "tim-recomp-wip.zip"
+ARCHIVE_NAME = "tim-recomp.zip"
 DEFAULT_TARGET = "aarch64-linux-gnu.2.28"
 SDL_SONAME = "libSDL2-2.0.so.0"
 BINARY_NAMES = ("tim-recomp", "tim-data")
@@ -201,8 +201,8 @@ def _validate_port_metadata() -> None:
     if metadata.get("items") != [LAUNCHER, PORT_DIRECTORY]:
         raise RuntimeError("port.json items do not match the package layout")
     attr = metadata.get("attr")
-    if not isinstance(attr, dict) or attr.get("exp") is not True or attr.get("rtr") is not False:
-        raise RuntimeError("port.json must keep exp=true and rtr=false")
+    if not isinstance(attr, dict) or attr.get("exp") is not False or attr.get("rtr") is not False:
+        raise RuntimeError("port.json must keep exp=false and rtr=false")
     if attr.get("arch") != ["aarch64"]:
         raise RuntimeError("port.json must target AArch64 only")
     gameinfo = ET.parse(HERE / "port" / "gameinfo.xml")
@@ -216,18 +216,15 @@ def create_package(
     build: Path,
     output: Path,
     *,
-    allow_wip: bool,
     allow_symbols: bool = False,
     overwrite: bool = False,
 ) -> Path:
     """Build a package from existing outputs; never executes either binary.
 
-    ``allow_wip`` is intentional and mandatory. Tests can patch the two binary
+    Tests can patch the two binary
     validators to exercise packaging with synthetic dummy files; production
     callers always use the real ELF inspectors.
     """
-    if not allow_wip:
-        raise RuntimeError("the port is WIP and untested on hardware; pass --allow-wip")
     build = build.resolve()
     output = output.resolve()
     archive = output / ARCHIVE_NAME
@@ -307,16 +304,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build-portmaster")
     parser.add_argument("--allow-symbols", action="store_true", help="Allow unstripped debug binaries (not for release)")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
-    parser.add_argument("--allow-wip", action="store_true", help="Required: the port has not been tested on a console")
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args(argv)
-    if not args.allow_wip:
-        parser.error("the port has not been tested on a console; use --allow-wip to package it anyway")
     try:
         archive = create_package(
             args.build_dir,
             args.output,
-            allow_wip=args.allow_wip,
             allow_symbols=args.allow_symbols,
             overwrite=args.overwrite,
         )
@@ -324,9 +317,9 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, RuntimeError, ValueError, TypeError, struct.error, zipfile.BadZipFile, ET.ParseError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
-    print(f"WIP package: {archive}")
+    print(f"Package: {archive}")
     print(f"SHA-256: {digest}")
-    print("No original game data is included. Cross binaries were not executed; hardware testing is still required.")
+    print("No original game data is included. Cross binaries were not executed.")
     return 0
 
 

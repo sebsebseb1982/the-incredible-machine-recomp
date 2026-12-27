@@ -102,10 +102,12 @@ ControllerPtr open_controller() {
         }
         ControllerPtr controller(SDL_GameControllerOpen(i));
         if (controller) {
-            std::cout << "Manette: " << SDL_GameControllerName(controller.get()) << '\n';
+            const char* name = SDL_GameControllerName(controller.get());
+            std::cout << "Manette: " << (name ? name : "?") << std::endl;
             return controller;
         }
     }
+    std::cout << "Manette: aucune (" << SDL_NumJoysticks() << " joystick)" << std::endl;
     return nullptr;
 }
 
