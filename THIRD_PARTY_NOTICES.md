@@ -24,4 +24,4 @@ The cross-build, ELF inspection and packaging scripts of `tools/portmaster/` are
 
 ## Original game
 
-*The Incredible Machine* remains the property of its respective owners. The original executable, images, sounds, music and levels are not redistributed by this project. Some constants needed to reproduce its behaviour were read from the DOS version: the properties, outlines and initial states of the parts (`src/game/part_table_data.inc`, `part_shapes.cpp`, `machine.cpp`) and the note and volume tables of its AdLib driver (`src/audio/fm_driver.cpp`).
+*The Incredible Machine* remains the property of its respective owners. The original executable, images, sounds, music and levels are not redistributed by this project, apart from what is seen in the screenshots of the PortMaster cover (`tools/portmaster/`). Some constants needed to reproduce its behaviour were read from the DOS version: the properties, outlines and initial states of the parts (`src/game/part_table_data.inc`, `part_shapes.cpp`, `machine.cpp`) and the note and volume tables of its AdLib driver (`src/audio/fm_driver.cpp`).

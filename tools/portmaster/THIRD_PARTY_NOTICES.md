@@ -36,10 +36,11 @@ texts are preserved under `licenses/`; see `licenses/RUNTIME-NOTICE.txt` for the
 exact upstream source paths. SDL2 and glibc remain device-provided and are not
 relicensed or bundled.
 
-## Original game and placeholder art
+## Original game and artwork
 
 *The Incredible Machine* and its data remain the property of their respective
 rights holders. This tooling does not grant any rights to that game. The package
 blacklist rejects original executables, resources, `*.TIM`, configuration, disk
-images, and common archives. `cover.png` and `screenshot.png` are newly generated
-geometric placeholders only; no copyrighted game artwork is used.
+images, and common archives. `cover.png`, `screenshot.png` and
+`art/title.png` are screenshots of the port running with the original data: the
+pictures in them belong to those rights holders.

@@ -5,9 +5,8 @@ been played briefly on an Anbernic RG40XX H with muOS (SDL 2.28.5, 640x480): one
 puzzle solved, progress saved, about 10 ms of work per picture. Other consoles and
 firmware, and long sessions, have not been tried yet.
 
-No original code, artwork, sound, levels, or other proprietary game data are
-included. The PNG files are original, pure-geometric placeholders, not game
-artwork.
+Apart from the screenshots of its cover, no original code, artwork, sound, levels,
+or other proprietary game data are included.
 
 ## Required original data
 
@@ -53,6 +52,18 @@ Controls:
 2. Copy the required original DOS 1.0 files into `ports/tim-recomp/data/`.
    `data/PUT_GAME_DATA_HERE.txt` is only an instruction placeholder.
 3. Test on the target device and consult `ports/tim-recomp/log.txt` for errors.
+
+## Artwork
+
+`cover.png` and `screenshot.png` are made of screenshots of this port running with
+the original files; the pictures in them belong to the owners of the game.
+PortMaster copies them to the catalogue of muOS, which shows them in the list of
+ports. After an install by hand, copy them yourself, both renamed to
+`The Incredible Machine.png`: `cover.png` to
+`MUOS/info/catalogue/External - Ports/box/` and `screenshot.png` to `preview/`
+beside it.
+
+`tools/portmaster/make_art.py` builds the cover from the screenshots.
 
 ## Build and package
 

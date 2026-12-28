@@ -31,13 +31,13 @@ class PortMetadataTests(unittest.TestCase):
         self.assertEqual(metadata["attr"]["arch"], ["aarch64"])
         self.assertIn("DOS 1.0", metadata["attr"]["desc"])
 
-    def test_gameinfo_matches_launcher_and_placeholder(self) -> None:
+    def test_gameinfo_matches_launcher_and_cover(self) -> None:
         root = ET.parse(PORT / "gameinfo.xml")
         self.assertEqual(root.findtext("./game/path"), "./The Incredible Machine.sh")
         self.assertEqual(root.findtext("./game/image"), "./tim-recomp/cover.png")
         self.assertIn("DOS 1.0", root.findtext("./game/desc") or "")
 
-    def test_placeholders_are_real_geometric_pngs(self) -> None:
+    def test_artwork_has_the_sizes_of_portmaster(self) -> None:
         for name, dimensions in (("cover.png", (400, 300)), ("screenshot.png", (640, 480))):
             with self.subTest(name=name):
                 data = (PORT / name).read_bytes()
