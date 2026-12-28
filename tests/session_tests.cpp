@@ -9,6 +9,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -75,12 +76,26 @@ void take(Session& session, std::uint16_t type) {
 
 void check_opening(Session& session) {
     require(session.screen() == Screen::Logo, "no logo");
-    bool image = false;
-    for (int i = 0; i < 60 && session.screen() == Screen::Logo; ++i) {
+    // Every image is shown, and the last one stays for a while.
+    std::vector<int> places;
+    int last_ticks = 0;
+    for (int i = 0; i < 200; ++i) {
         session.tick();
-        image = image || session.logo_images().has_value();
+        if (session.screen() != Screen::Logo) {
+            break;
+        }
+        if (const auto images = session.logo_images()) {
+            const int place = images->back().x;
+            if (places.empty() || places.back() != place) {
+                places.push_back(place);
+            }
+            last_ticks += place == 494 ? 1 : 0;
+        }
     }
-    require(image && session.screen() == Screen::Title && !session.shows_credits(), "no title");
+    require(places.size() == 22 && places.front() == 640 && places.back() == 494,
+            "images of the logo skipped");
+    require(last_ticks >= 30, "logo cut short");
+    require(session.screen() == Screen::Title && !session.shows_credits(), "no title");
     const auto music = session.music();
     for (int i = 0; i < 0x120; ++i) {
         session.tick();

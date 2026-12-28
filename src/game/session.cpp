@@ -78,6 +78,12 @@ constexpr std::int16_t logo_table[][4] = {
     {460, 12, 3, 515}, {451, 14, 4, 508}, {451, 14, 4, 508}, {451, 14, 5, 501},
     {451, 14, 5, 501}, {451, 14, 5, 501}, {451, 10, 6, 494}};
 constexpr int logo_length = static_cast<int>(std::size(logo_table));
+// The original waits for more than 126 interrupts of its timer, then for more than 6
+// between two images, and draws them all. A tick of the game lasts 8 interrupts.
+constexpr int logo_delay = 16;
+// The whole logo then stayed there while the images of the parts were read from the disk
+// (1DFF:17C6). This took a time that depended on the computer: two seconds here.
+constexpr int logo_pause = 60;
 
 std::span<const Place> places(const Session& session) {
     if (session.dialog()) {
@@ -178,10 +184,9 @@ void Session::show_logo() {
     }
 }
 
-// The logo waits for 126 interrupts of the timer, then moves every 6 of them, when
-// a tick of the game lasts 8.
+// Negative before the first image; goes on after the last one.
 int Session::logo_step() const {
-    return logo_ticks_ * 8 < 126 ? -1 : (logo_ticks_ * 8 - 126) / 6;
+    return logo_ticks_ - logo_delay;
 }
 
 std::optional<std::array<LogoImage, 2>> Session::logo_images() const {
@@ -1044,15 +1049,14 @@ void Session::advance() {
 
 void Session::tick() {
     if (screen_ == Screen::Logo) {
-        const int before = logo_step();
         ++logo_ticks_;
-        for (int step = before + 1; step <= logo_step() && step < logo_length; ++step) {
-            if (logo_table[step][2] == 0) {
-                sounds_.push_back(Sound::bounce);
-            }
+        const int step = logo_step();
+        if (step >= 0 && step < logo_length && logo_table[step][2] == 0) {
+            sounds_.push_back(Sound::bounce);
         }
-        if (logo_step() >= logo_length) {
+        if (step == logo_length - 1) {
             sounds_.push_back(Sound::solved);
+        } else if (step >= logo_length - 1 + logo_pause) {
             show_title();
         }
         return;
