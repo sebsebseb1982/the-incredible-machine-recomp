@@ -1,5 +1,7 @@
 #include "sdl_support.h"
 
+#include "exit_hotkey.h"
+
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -17,6 +19,7 @@ SdlGuard::SdlGuard() {
         std::cerr << "Manette indisponible: " << SDL_GetError() << '\n';
     }
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+    watch_exit_hotkey();
 }
 
 SdlGuard::~SdlGuard() {

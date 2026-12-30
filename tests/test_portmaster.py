@@ -95,13 +95,6 @@ class LauncherTests(unittest.TestCase):
         self.assertIn("tim-recomp.aarch64", text)
         self.assertIn("tim-data.aarch64", text)
 
-    def test_launcher_gives_the_exit_hotkey(self) -> None:
-        # Started before the game. With -c, gptokeyb would type keys too.
-        text = LAUNCHER.read_text(encoding="utf-8")
-        hotkey = '$GPTOKEYB "tim-recomp.aarch64" &\n'
-        self.assertIn(hotkey, text)
-        self.assertLess(text.index(hotkey), text.index('"$gamedir/tim-recomp.aarch64" --data'))
-
 
 class ElfPolicyTests(unittest.TestCase):
     def report(self, **changes: object) -> dict[str, object]:

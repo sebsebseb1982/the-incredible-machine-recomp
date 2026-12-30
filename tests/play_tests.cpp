@@ -418,6 +418,26 @@ void update_the_program(Player& player) {
 
 } // namespace
 
+// M + Start on a handheld: both held, whatever the screen.
+void leave_with_hotkey() {
+    const auto send = [](Uint32 type, SDL_GameControllerButton button) {
+        SDL_Event event{};
+        event.type = type;
+        event.cbutton.button = static_cast<Uint8>(button);
+        SDL_PushEvent(&event);
+    };
+    SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+    send(SDL_CONTROLLERBUTTONDOWN, SDL_CONTROLLER_BUTTON_GUIDE);
+    send(SDL_CONTROLLERBUTTONUP, SDL_CONTROLLER_BUTTON_GUIDE);
+    send(SDL_CONTROLLERBUTTONDOWN, SDL_CONTROLLER_BUTTON_START);
+    require(!SDL_HasEvent(SDL_QUIT), "hotkey: Start alone does not leave");
+    send(SDL_CONTROLLERBUTTONDOWN, SDL_CONTROLLER_BUTTON_GUIDE);
+    require(SDL_HasEvent(SDL_QUIT), "hotkey: Guide + Start leaves");
+    send(SDL_CONTROLLERBUTTONUP, SDL_CONTROLLER_BUTTON_GUIDE);
+    send(SDL_CONTROLLERBUTTONUP, SDL_CONTROLLER_BUTTON_START);
+    SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+}
+
 int main(int argc, char** argv) {
     if (argc != 2 && argc != 3) {
         std::cerr << "usage: tim-play-tests DATA_DIRECTORY [SCREENSHOT_DIRECTORY]\n";
@@ -426,6 +446,7 @@ int main(int argc, char** argv) {
     try {
         SDL_SetMainReady();
         const tim::SdlGuard sdl;
+        leave_with_hotkey();
         const auto archive = tim::ResourceArchive::open(argv[1]);
         std::optional<std::filesystem::path> screenshots;
         if (argc == 3) {
