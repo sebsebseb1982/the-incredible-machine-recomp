@@ -44,6 +44,7 @@ Controls:
 | L2, R2 | Height of the part; otherwise scroll the parts bin |
 | Start | Run or stop the machine |
 | Select | Control panel, where the red sign quits |
+| M + Start, or Select + Start | Leave the game |
 
 ## Manual installation
 

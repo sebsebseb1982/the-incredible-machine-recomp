@@ -65,6 +65,9 @@ if [ "$missing" -ne 0 ]; then
   exit 1
 fi
 
+# Only the exit hotkey of the system (M + Start on muOS): the game reads the
+# controller itself. Never add -c: gptokeyb would then also type keys.
+$GPTOKEYB "tim-recomp.aarch64" &
 pm_platform_helper "$gamedir/tim-recomp.aarch64"
 "$gamedir/tim-recomp.aarch64" --data "$gamedir/data" --saves "$gamedir/conf" --fullscreen
 status=$?
