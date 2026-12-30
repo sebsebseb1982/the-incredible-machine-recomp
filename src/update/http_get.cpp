@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <fstream>
+#include <iostream>
 #include <iterator>
 #include <system_error>
 #include <utility>
@@ -185,9 +186,16 @@ const Curl* curl() {
             if (c.init && c.setopt && c.perform && c.cleanup) return &c;
             dlclose(lib);
         }
+        std::cerr << "Pas de libcurl sur ce système: aucune recherche de mise à jour.\n";
         return nullptr;
     }();
     return loaded;
+}
+
+// For the log: on a handheld, nothing else tells why there is no update.
+void log_failure(const std::string& url, int result) {
+    std::cerr << "Échec de la requête " + url + ": erreur libcurl " + std::to_string(result) +
+                     "\n";
 }
 
 struct Body {
@@ -253,6 +261,7 @@ bool http_download(const std::string& url, const std::filesystem::path& file,
                       static_cast<long>(timeout_ms / 1000 > 0 ? timeout_ms / 1000 : 1));
             const int result = c->perform(handle);
             c->cleanup(handle);
+            if (result != 0 && !download.stopped) log_failure(url, result);
             download.out.close();
             ok = result == 0 && !download.stopped && !download.out.fail() &&
                  (expected_size == 0 || download.written == expected_size);
@@ -283,6 +292,7 @@ std::optional<std::string> http_get(const std::string& url, int timeout_ms) {
     c->setopt(handle, opt_timeout_ms, static_cast<long>(timeout_ms) * 2);
     const int result = c->perform(handle);
     c->cleanup(handle);
+    if (result != 0) log_failure(url, result);
     if (result != 0 || body.too_big) return std::nullopt;
     return std::move(body.text);
 }

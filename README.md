@@ -37,9 +37,11 @@ The `data/` directory is never modified. The progress (`TIM.CFG`) and the saved 
 
 ### Updates
 
-On Windows and Linux, the game asks once whether it may look for a new version at each start. If you agree, it asks GitHub for the latest release, and offers to install a newer one and start again. It sends nothing about you, checks the SHA-256 of the file and never touches the `data/` directory. Press U on the control panel to change your answer or to look again; `--offline` never looks. On Linux, this needs libcurl, which most distributions have.
+The game asks once whether it may look for a new version at each start. If you agree, it asks GitHub for the latest release, and offers to install a newer one and start again. It sends nothing about you, checks the SHA-256 of the file and never touches the `data/` directory. Press U on the control panel to change your answer or to look again; `--offline` never looks. On Linux, this needs libcurl, which most distributions have.
 
-Version 0.2.0 and earlier cannot update themselves: download the next one by hand. PortMaster updates its own games, and builds from source never look for updates.
+Version 0.2.0 and earlier cannot update themselves: download the next one by hand. Builds from source never look for updates.
+
+On a handheld, updates need version 0.4.0 or later, Wi-Fi and the libcurl of the system. The progress in `conf/` is kept, and the launcher `The Incredible Machine.sh` is not replaced. Without a keyboard, delete `conf/tim-recomp.cfg` to be asked again.
 
 ### Differences from the original
 

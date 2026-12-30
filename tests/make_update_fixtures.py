@@ -19,6 +19,16 @@ FILES = [  # (path, content, mode, method)
     ("pkg/tim-data.exe", exe("NEWTOOL"), 0o755, "deflate"),
 ]
 
+# The layout of tools/portmaster/package.py: the launcher beside the folder of the game.
+PORTMASTER_FILES = [
+    ("The Incredible Machine.sh", b"#!/bin/bash\n", 0o755, "deflate"),
+    ("tim-recomp/SHA256SUMS", b"sums 2\n", 0o644, "deflate"),
+    ("tim-recomp/conf/TIM.CFG", b"never shipped\n", 0o644, "deflate"),
+    ("tim-recomp/data/PUT_GAME_DATA_HERE.txt", b"put the data here\n", 0o644, "deflate"),
+    ("tim-recomp/tim-data.aarch64", b"NEWTOOL\n", 0o755, "deflate"),
+    ("tim-recomp/tim-recomp.aarch64", b"NEWEXE\n", 0o755, "deflate"),
+]
+
 def make_zip(files, dirs=True):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -75,6 +85,8 @@ out.append("// zip, deflate and stored entries, in this order: " + ", ".join(f[0
 out.append(array("zip_archive", zip_bytes))
 out.append("// a zip with the path pkg/../evil.txt")
 out.append(array("evil_zip", evil))
+out.append("// a zip with the layout of the PortMaster package")
+out.append(array("portmaster_zip", make_zip(PORTMASTER_FILES, dirs=False)))
 out.append("// the same files as a tar.gz (ustar), and a file with a long path (prefix)")
 out.append(array("tar_gz_archive", targz))
 out.append("// raw deflate (dynamic Huffman) of text(); the digest of the text: " + hashlib.sha256(text).hexdigest())

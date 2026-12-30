@@ -24,7 +24,8 @@ constexpr const char* staging_name = ".update";
 constexpr const char* backup_list = ".update-backup.txt";
 constexpr std::uint64_t max_package = 128u << 20; // Bytes, the archive as downloaded.
 // The game in the archive of a release (.github/workflows/ci.yml).
-constexpr std::string_view package_exe_names[] = {"tim-recomp.exe", "tim-recomp"};
+constexpr std::string_view package_exe_names[] = {"tim-recomp.exe", "tim-recomp",
+                                                  "tim-recomp.aarch64"};
 
 fs::path native_path(std::string_view utf8) {
     return fs::path(std::u8string(utf8.begin(), utf8.end()));
@@ -167,6 +168,8 @@ const char* platform_archive_suffix() {
     return "-windows-x64.zip";
 #elif defined(__linux__) && defined(__x86_64__)
     return "-linux-x64.tar.gz";
+#elif defined(__linux__) && defined(__aarch64__)
+    return "-portmaster-aarch64.zip";
 #else
     return nullptr;
 #endif
@@ -248,7 +251,7 @@ std::optional<std::string> install_path(std::string_view archive_path) {
         }
     }
     // The first part is the folder of the package.
-    if (parts.size() < 2 || parts[1] == "data") {
+    if (parts.size() < 2 || parts[1] == "data" || parts[1] == "conf") {
         return std::nullopt;
     }
     return path.substr(parts[0].size() + 1);

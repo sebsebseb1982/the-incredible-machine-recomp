@@ -589,7 +589,7 @@ void prepare_updates(std::optional<Updates>& updates, const ApplicationOptions& 
                      const std::filesystem::path& settings_directory) {
     const char* const suffix = platform_archive_suffix();
     if (suffix == nullptr) {
-        return; // PortMaster updates its own games.
+        return; // The releases have no archive for this system.
     }
     if (!options.executable.empty() &&
         clean_after_update(options.executable.parent_path()) != 0) {

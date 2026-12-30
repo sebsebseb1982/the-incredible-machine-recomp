@@ -5,15 +5,18 @@
 // What a release holds (.github/workflows/release.yml): one archive per system,
 // "the-incredible-machine-X.Y.Z-windows-x64.zip" or "...-linux-x64.tar.gz", with a folder
 // of the same name inside (the executables, README.md, licenses/,
-// data/PUT_GAME_DATA_HERE.txt), and SHA256SUMS.
+// data/PUT_GAME_DATA_HERE.txt), and SHA256SUMS. The archive of the handhelds,
+// "...-portmaster-aarch64.zip", has the layout of PortMaster: the folder is "tim-recomp",
+// and the launcher beside it, which belongs elsewhere on the console, is not installed.
 //
 // The steps, on a thread of their own (SelfUpdater):
 //   1. SHA256SUMS of the release is read; the archive of this system is downloaded to
 //      <install>/.update/ and its SHA-256 compared with it. Only addresses under
 //      release_download_prefix are used.
 //   2. The files to install (install_path: everything but data/, where the original game
-//      is) are written to <install>/.update/files/. The running executable must be among
-//      them; when it was renamed, that of the archive takes its name.
+//      is, and conf/, where handhelds keep the progress) are written to
+//      <install>/.update/files/. The running executable must be among them; when it was
+//      renamed, that of the archive takes its name.
 //   3. Each is swapped in: the file it replaces is renamed "<name>.old" (Windows lets a
 //      running executable be renamed, not overwritten), then the new one takes its place.
 //      Any failure puts everything back.
@@ -43,8 +46,8 @@ inline constexpr const char* checksums_asset = "SHA256SUMS";
 // The names of files are UTF-8 here, whatever the system uses.
 std::string utf8_name(const std::filesystem::path& path);
 
-// The end of the name of the archive made for this system, null where the program does not
-// update itself: PortMaster installs the releases on handhelds.
+// The end of the name of the archive made for this system, null where the releases have
+// none.
 const char* platform_archive_suffix();
 ArchiveFormat archive_format_of(std::string_view archive_name);
 
@@ -59,7 +62,8 @@ bool is_trusted_download_url(std::string_view url);
 std::optional<std::string> checksum_of(std::string_view sums, std::string_view name);
 
 // Where a file of the archive is installed, relative to the install folder. None for what
-// is not installed: data/, folders and odd paths ("..", absolute, drives, hidden files).
+// is not installed: data/, conf/, what is beside the folder of the package, folders and odd
+// paths ("..", absolute, drives, hidden files).
 std::optional<std::string> install_path(std::string_view archive_path);
 
 // Whether files can be created and renamed in `install_dir`.

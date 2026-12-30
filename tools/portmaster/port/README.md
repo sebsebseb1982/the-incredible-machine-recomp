@@ -53,6 +53,16 @@ Controls:
    `data/PUT_GAME_DATA_HERE.txt` is only an instruction placeholder.
 3. Test on the target device and consult `ports/tim-recomp/log.txt` for errors.
 
+## Updates
+
+If you agree, the game looks for a new version on GitHub when it starts, and can install
+it over Wi-Fi. `data/` and `conf/` are never touched. The launcher
+`The Incredible Machine.sh` is not updated. If the search fails, `log.txt` says why. To
+change your answer, delete `conf/tim-recomp.cfg`: the game asks again.
+
+Version 0.3.1 and earlier cannot update themselves on a handheld: install the next one
+by hand.
+
 ## Artwork
 
 `cover.png` and `screenshot.png` are made of screenshots of this port running with

@@ -32,7 +32,7 @@ Releases are fully automated by [`release.yml`](../.github/workflows/release.yml
 
 When a release is due, `ci.yml` is run again with its number, then a GitHub release `vX.Y.Z` is created with generated notes, the three archives and `SHA256SUMS`.
 
-The game updates itself from these files: keep the ends of their names (`-windows-x64.zip`, `-linux-x64.tar.gz`), the single folder inside them, the names of the executables and `SHA256SUMS` (see `src/update/self_update.h`). An update installs everything an archive holds except `data/`.
+The game updates itself from these files: keep the ends of their names (`-windows-x64.zip`, `-linux-x64.tar.gz`, `-portmaster-aarch64.zip`), the single folder inside them (`tim-recomp` for PortMaster), the names of the executables and `SHA256SUMS` (see `src/update/self_update.h`). An update installs everything that folder holds except `data/` and `conf/`. The PortMaster launcher is outside it, so handhelds keep the one they have: a new version must still run with an older launcher.
 
 There is nothing to do by hand: to publish a version, merge or push a `fix:` or `feat:` commit.
 

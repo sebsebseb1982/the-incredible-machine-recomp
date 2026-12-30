@@ -157,6 +157,7 @@ void check_selection() {
           "path: another folder");
     check(!install_path("pkg/data/PUT_GAME_DATA_HERE.txt"), "path: data/ is never touched");
     check(!install_path("pkg/data/RESOURCE.MAP/x"), "path: no game data");
+    check(!install_path("pkg/conf/TIM.CFG"), "path: conf/ is never touched");
     check(!install_path("pkg/../evil.txt") && !install_path("../x/y.txt") &&
               !install_path("pkg/licenses/../../x"),
           "path: no '..'");
@@ -435,7 +436,59 @@ void check_install() {
         check((perms & fs::perms::owner_exec) != fs::perms::none, "tar.gz: executable bit");
 #endif
     }
-    // Without an archive for this system (PortMaster), or with a foreign one.
+    // A handheld: the package of PortMaster. The progress is beside the executable.
+    {
+        Scratch scratch;
+        write_text(scratch.dir / "tim-recomp.aarch64", "OLDEXE");
+        write_text(scratch.dir / "tim-data.aarch64", "OLDTOOL");
+        write_text(scratch.dir / "conf/TIM.CFG", "progress");
+        write_text(scratch.dir / "data/RESOURCE.MAP", "game data");
+        FakeRelease release(vec(portmaster_zip));
+        auto& asset = release.info.assets[0];
+        asset.name = "the-incredible-machine-1.80.0-portmaster-aarch64.zip";
+        asset.url = std::string(release_download_prefix) + "v1.80.0/" + asset.name;
+        release.sums = sha256_hex(release.archive) + "  " + asset.name + "\n";
+        SelfUpdater updater(release.hooks, scratch.dir / "tim-recomp.aarch64",
+                            "-portmaster-aarch64.zip");
+        check(updater.can_install(release.info), "handheld: possible");
+        updater.start(release.info, true);
+        check(updater.status().phase == UpdatePhase::Done, "handheld: done");
+        check(read_text(scratch.dir / "tim-recomp.aarch64") == "NEWEXE\n" &&
+                  read_text(scratch.dir / "tim-data.aarch64") == "NEWTOOL\n" &&
+                  read_text(scratch.dir / "SHA256SUMS") == "sums 2\n",
+              "handheld: new files");
+        check(read_text(scratch.dir / "conf/TIM.CFG") == "progress" &&
+                  read_text(scratch.dir / "data/RESOURCE.MAP") == "game data" &&
+                  !fs::exists(scratch.dir / "data/PUT_GAME_DATA_HERE.txt"),
+              "handheld: conf/ and data/ are not touched");
+        check(!fs::exists(scratch.dir / "The Incredible Machine.sh"),
+              "handheld: the launcher is not installed");
+    }
+    // A handheld where the program was renamed.
+    {
+        Scratch scratch;
+        write_text(scratch.dir / "machine", "OLDEXE");
+        FakeRelease release(vec(portmaster_zip));
+        SelfUpdater updater(release.hooks, scratch.dir / "machine", "-windows-x64.zip");
+        updater.start(release.info, true);
+        check(updater.status().phase == UpdatePhase::Done &&
+                  read_text(scratch.dir / "machine") == "NEWEXE\n",
+              "handheld: renamed executable");
+    }
+    // The archive that this very program looks for, as release.yml names it.
+    {
+        const char* const suffix = platform_archive_suffix();
+#if defined(__linux__) && defined(__aarch64__)
+        check(suffix && std::string(suffix) == "-portmaster-aarch64.zip", "suffix: handhelds");
+#elif defined(__linux__) && defined(__x86_64__)
+        check(suffix && std::string(suffix) == "-linux-x64.tar.gz", "suffix: Linux");
+#elif defined(_WIN32) && defined(_M_X64)
+        check(suffix && std::string(suffix) == "-windows-x64.zip", "suffix: Windows");
+#else
+        (void)suffix;
+#endif
+    }
+    // Without an archive for this system, or with a foreign one.
     {
         Scratch scratch;
         FakeRelease release(vec(zip_archive));
